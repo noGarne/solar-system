@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+  <head><meta charset="utf-8" /><title>PENDING</title></head>
+  <body>
+    <div id="app"></div>
+    <script type="module">
+      // Loads the REAL app, then hit-tests the UI: what element is actually on
+      // top at each control's centre, and does a synthetic click fire its
+      // handler? Catches overlay/canvas stacking and pointer-events problems.
+      import '/src/styles.css';
+      import '/src/main.ts';
+
+      const log = [];
+      const out = document.createElement('pre');
+      out.id = 'out';
+
+      setTimeout(() => {
+        try {
+          const probe = (sel, label) => {
+            const el = document.querySelector(sel);
+            if (!el) return log.push(`${label}: ELEMENT NOT FOUND (${sel})`);
+            const r = el.getBoundingClientRect();
+            const cx = r.left + r.width / 2;
+            const cy = r.top + r.height / 2;
+            const top = document.elementFromPoint(cx, cy);
+            const hit = el === top || el.contains(top);
+            log.push(
+              `${label}: rect=${r.width.toFixed(0)}x${r.height.toFixed(0)} @(${cx.toFixed(0)},${cy.toFixed(0)})  ` +
+                `topEl=<${top ? top.tagName.toLowerCase() + '.' + (top.className || '') : 'null'}>  ` +
+                (hit ? 'REACHABLE' : '*** BLOCKED ***'),
+            );
+            return { el, cx, cy, hit };
+          };
+
+          log.push('--- hit test ---');
+          const sun = probe('.jump-list button', 'jump[0] 太阳');
+          const orbitToggle = probe('.toggle input', 'toggle 轨道');
+          const tourBtn = probe('.primary-btn', 'btn 开始导览');
+          const ghostBtn = probe('.ghost-btn', 'btn 全景');
+          const slider = probe('.speed-row input[type=range]', 'speed slider');
+
+          log.push('');
+          log.push('--- stacking at canvas centre ---');
+          const mid = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
+          log.push(`centre topEl = <${mid ? mid.tagName.toLowerCase() + '.' + (mid.className || '') : 'null'}>`);
+
+          log.push('');
+          log.push('--- functional click test ---');
+          const infoCard = document.querySelector('.info-card');
+          log.push(`info-card before click: class="${infoCard.className}"`);
+          sun.el.click();
+          log.push(`info-card after 太阳 click: class="${infoCard.className}"`);
+
+          const orbitGroupVisible = () => {
+            // Orbit lines live in a group; find any LineLoop in the scene graph.
+            return document.querySelector('canvas') ? 'see toggle state' : '?';
+          };
+          const box = orbitToggle.el;
+          log.push(`orbit checkbox checked before: ${box.checked}`);
+          box.click();
+          log.push(`orbit checkbox checked after:  ${box.checked}`);
+
+          log.push(`tour btn text before: "${tourBtn.el.textContent}"`);
+          tourBtn.el.click();
+          log.push(`tour btn text after:  "${tourBtn.el.textContent}"`);
+
+          document.title = 'HIT_OK';
+        } catch (err) {
+          log.push('THREW: ' + (err && err.stack ? err.stack : String(err)));
+          document.title = 'HIT_FAIL';
+        }
+        out.textContent = log.join('\n');
+        // Park the report somewhere the overlay cannot cover it.
+        out.style.cssText =
+          'position:fixed;z-index:99999;top:0;left:0;background:#000;color:#0f0;font-size:11px;';
+        document.body.appendChild(out);
+      }, 1500);
+    </script>
+  </body>
+</html>

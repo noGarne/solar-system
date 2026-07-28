@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+  <head><meta charset="utf-8" /><title>PENDING</title></head>
+  <body>
+    <div id="app"></div>
+    <script type="module">
+      // Measures the framing that focus() produces for each body at the SURVEY
+      // distance (what the guided tour uses): how much of the frame the sphere
+      // fills, and whether the CSS2D label above it projects on-screen.
+      //
+      // Two independent reads of the label position:
+      //   (a) direct NDC projection of the label anchor point (geometry-truth),
+      //   (b) getBoundingClientRect of the rendered DOM element (render-truth,
+      //       only valid after labels.render() writes the transform).
+      import '/src/styles.css';
+      import '/src/main.ts';
+
+      const log = [];
+      setTimeout(() => {
+        try {
+          const rig = window.__rig;
+          const THREE = window.__THREE;
+          const bodies = window.__bodies;
+          const labels = window.__labels;
+
+          const W = window.innerWidth, H = window.innerHeight;
+          const halfFovRad = (rig.camera.fov / 2) * (Math.PI / 180);
+
+          log.push(`viewport ${W}x${H}, fov ${rig.camera.fov}°, survey=7.5×`);
+          log.push('');
+          log.push('body       dist  radius  sphere%H  labelNDCy  labelDOMtop   verdict');
+          for (const name of ['Sun','Mercury','Earth','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto']) {
+            const body = bodies.find((b) => b.name === name);
+            if (!body) { log.push(`${name.padEnd(9)} NOT FOUND`); continue; }
+            rig.focus(body, 7.5);
+            for (let i = 0; i < 120; i++) {       // 2s > 1.4s tween
+              rig.update(1 / 60);
+              labels.update(rig.camera);
+            }
+            labels.render(window.__scene, rig.camera);
+
+            const p = new THREE.Vector3();
+            body.mesh.getWorldPosition(p);
+            const dist = rig.camera.position.distanceTo(p);
+            const r = window.__radiusOf(body);
+
+            const halfAngle = Math.asin(Math.min(1, r / dist));
+            const spherePct = (halfAngle / halfFovRad) * 100;
+
+            // (a) Direct NDC of the label anchor: body centre + (0, r*1.5+1.5, 0).
+            const anchor = body.mesh.localToWorld(new THREE.Vector3(0, r * 1.5 + 1.5, 0));
+            const ndc = anchor.clone().project(rig.camera);
+            const ndcY = ndc.y;                    // +1 = top edge, -1 = bottom edge
+
+            // (b) DOM rect of the rendered label.
+            const el = [...document.querySelectorAll('.body-label')].find(
+              (e) => e.querySelector('.en')?.textContent === name,
+            );
+            let domTop = 'n/a';
+            if (el) {
+              const rr = el.getBoundingClientRect();
+              domTop = `${rr.top.toFixed(0)}..${rr.bottom.toFixed(0)} (h=${H})`;
+            }
+            const onScreen = ndcY > -1 && ndcY < 1;
+            const verdict = onScreen ? 'label ON' : 'LABEL CLIPS';
+
+            log.push(
+              `${name.padEnd(9)} ${dist.toFixed(1).padStart(6)} ${r.toFixed(1).padStart(6)} ` +
+              `${(spherePct.toFixed(0) + '%').padStart(8)} ${ndcY.toFixed(2).padStart(9)} ` +
+              `${domTop.padStart(22)}  ${verdict}`,
+            );
+            rig.release();
+            for (let i = 0; i < 100; i++) rig.update(1 / 60);
+          }
+          log.push('');
+          log.push('sphere%H: radius as % of half-frame-height; 100% = sphere touches top+bottom edges');
+          log.push('labelNDCy: +1 = top edge, -1 = bottom edge; |y|<1 means the label anchor is on-screen');
+          document.title = 'FRAME_OK';
+        } catch (err) {
+          log.push('THREW: ' + (err && err.stack ? err.stack : String(err)));
+          document.title = 'FRAME_FAIL';
+        }
+        const out = document.createElement('pre');
+        out.id = 'out';
+        out.textContent = log.join('\n');
+        out.style.cssText = 'position:fixed;z-index:99999;top:0;left:0;background:#000;color:#0f0;font-size:11px';
+        document.body.appendChild(out);
+      }, 2000);
+    </script>
+  </body>
+</html>

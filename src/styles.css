@@ -1,0 +1,403 @@
+:root {
+  --ui-bg: rgba(10, 14, 26, 0.78);
+  --ui-border: rgba(120, 150, 200, 0.18);
+  --ui-fg: #e8eefc;
+  --ui-accent: #6cb6ff;
+  --ui-muted: #8a93a8;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', Roboto, Arial, sans-serif;
+  color: var(--ui-fg);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+}
+
+canvas {
+  display: block;
+}
+
+/* ---------- Overlay scaffolding ---------- */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.overlay .panel {
+  position: absolute;
+  pointer-events: auto;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* ---------- Title ---------- */
+
+.title-panel {
+  top: 20px;
+  left: 20px;
+  padding: 14px 18px;
+}
+
+.title-panel h1 {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+.title-panel p {
+  margin-top: 5px;
+  font-size: 11.5px;
+  color: var(--ui-muted);
+  letter-spacing: 0.02em;
+}
+
+/* ---------- Body jump list ---------- */
+
+.jump-panel {
+  top: 108px;
+  left: 20px;
+  padding: 12px 14px;
+  width: 132px;
+}
+
+.panel-heading {
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  color: var(--ui-muted);
+  margin-bottom: 8px;
+}
+
+.jump-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.jump-list button {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ui-fg);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.jump-list button:hover {
+  background: rgba(108, 182, 255, 0.16);
+  color: var(--ui-accent);
+}
+
+/* ---------- Info card ---------- */
+
+.info-card {
+  top: 20px;
+  right: 20px;
+  width: 268px;
+  padding: 16px 18px;
+  transition: opacity 0.25s, transform 0.25s;
+}
+
+.info-card.hidden {
+  opacity: 0;
+  transform: translateX(12px);
+  pointer-events: none;
+}
+
+.info-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.info-zh {
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.info-en {
+  font-size: 11.5px;
+  color: var(--ui-muted);
+  letter-spacing: 0.1em;
+}
+
+.info-blurb {
+  font-size: 12px;
+  line-height: 1.65;
+  color: #c3cde0;
+  margin-bottom: 12px;
+}
+
+.info-rows .row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4.5px 0;
+  border-top: 1px solid rgba(120, 150, 200, 0.1);
+  font-size: 12px;
+}
+
+.info-rows dt {
+  color: var(--ui-muted);
+}
+
+.info-rows dd {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Bottom control bar ---------- */
+
+.control-bar {
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 12px 20px;
+  /* Keep every control on one line: flex children default to shrinking, which
+     was wrapping the button and toggle text into vertical stacks. */
+  white-space: nowrap;
+}
+
+.time-block {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 210px;
+}
+
+.date-label {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+}
+
+.speed-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.speed-row input[type='range'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 108px;
+  height: 3px;
+  background: rgba(140, 170, 210, 0.28);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+
+.speed-row input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+  cursor: pointer;
+}
+
+.speed-label {
+  font-size: 11px;
+  color: var(--ui-muted);
+  min-width: 62px;
+  font-variant-numeric: tabular-nums;
+}
+
+.icon-btn {
+  appearance: none;
+  border: 1px solid var(--ui-border);
+  background: transparent;
+  color: var(--ui-fg);
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 11px;
+  line-height: 1;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.icon-btn:hover,
+.icon-btn.active {
+  background: rgba(108, 182, 255, 0.2);
+  border-color: var(--ui-accent);
+  color: var(--ui-accent);
+}
+
+.toggles {
+  display: flex;
+  gap: 14px;
+  padding-left: 20px;
+  border-left: 1px solid rgba(120, 150, 200, 0.14);
+  flex-shrink: 0;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #c3cde0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.toggle input {
+  accent-color: var(--ui-accent);
+  cursor: pointer;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  padding-left: 20px;
+  border-left: 1px solid rgba(120, 150, 200, 0.14);
+  flex-shrink: 0;
+}
+
+.primary-btn,
+.ghost-btn {
+  appearance: none;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12.5px;
+  padding: 7px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.primary-btn {
+  border: 1px solid rgba(108, 182, 255, 0.5);
+  background: rgba(108, 182, 255, 0.16);
+  color: var(--ui-accent);
+}
+
+.primary-btn:hover,
+.primary-btn.active {
+  background: rgba(108, 182, 255, 0.3);
+}
+
+.ghost-btn {
+  border: 1px solid var(--ui-border);
+  background: transparent;
+  color: #c3cde0;
+}
+
+.ghost-btn:hover {
+  border-color: var(--ui-accent);
+  color: var(--ui-accent);
+}
+
+/* ---------- Tour caption ---------- */
+
+.tour-caption {
+  position: absolute;
+  bottom: 108px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 620px;
+  padding: 12px 22px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.6;
+  background: rgba(10, 14, 26, 0.8);
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.tour-caption.hidden {
+  opacity: 0;
+}
+
+/* ---------- 3D body labels (CSS2DRenderer) ---------- */
+
+.body-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  pointer-events: none;
+  text-shadow: 0 0 8px rgba(0, 0, 0, 0.95), 0 0 3px rgba(0, 0, 0, 1);
+  white-space: nowrap;
+  /* No CSS transition on opacity: LabelManager lerps it per frame, and a
+     transition on top of that would lag the collision culling visibly. */
+}
+
+.body-label .zh {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: #eaf1ff;
+}
+
+.body-label .en {
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: rgba(160, 180, 210, 0.75);
+  text-transform: uppercase;
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 860px) {
+  .control-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    width: calc(100% - 32px);
+  }
+
+  .toggles,
+  .actions {
+    padding-left: 0;
+    border-left: none;
+    justify-content: center;
+  }
+
+  .jump-panel {
+    display: none;
+  }
+
+  .info-card {
+    width: 232px;
+  }
+}

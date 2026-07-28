@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+  <head><meta charset="utf-8" /><title>PENDING</title></head>
+  <body>
+    <pre id="out"></pre>
+    <script type="module">
+      // Reports the scene's structural render cost — draw calls, triangles,
+      // shader programs. These are hardware-independent and are what actually
+      // show whether the instancing/batching work paid off.
+      //
+      // Deliberately NOT reporting fps here: headless runs on SwiftShader
+      // (software GL) and --virtual-time-budget makes performance.now() a
+      // virtual clock, so any frame-time number measured here would be
+      // fiction. Measure fps in a real browser via DevTools.
+      import * as THREE from 'three';
+      import { SolarSystem } from '/src/SolarSystem.ts';
+      import { CameraRig } from '/src/core/CameraRig.ts';
+      import { Renderer } from '/src/core/Renderer.ts';
+      import { TimeClock } from '/src/core/TimeClock.ts';
+      import { LabelManager } from '/src/scene/LabelManager.ts';
+
+      const log = [];
+      try {
+        const host = document.createElement('div');
+        document.body.appendChild(host);
+
+        const system = new SolarSystem();
+        const rig = new CameraRig();
+        const renderer = new Renderer(system.scene, rig.camera, host);
+        rig.attach(renderer.webgl.domElement);
+        const labels = new LabelManager(host, system.bodies);
+        const clock = new TimeClock();
+
+        const frame = (dt) => {
+          clock.advance(dt);
+          system.update(clock.days, dt);
+          rig.update(dt);
+          labels.update(rig.camera);
+          renderer.render();
+          labels.render(system.scene, rig.camera);
+        };
+
+        for (let i = 0; i < 20; i++) frame(1 / 60); // warm up + compile shaders
+
+        // EffectComposer renders several passes per frame and three.js resets
+        // `info` at the start of each one, so the default readout only shows
+        // the last pass. Disable autoReset to accumulate the whole frame.
+        const info = renderer.webgl.info;
+        info.autoReset = false;
+        info.reset();
+        frame(1 / 60);
+
+        log.push(`draw calls / frame: ${info.render.calls}`);
+        log.push(`triangles / frame:  ${info.render.triangles.toLocaleString()}`);
+        log.push(`geometries: ${info.memory.geometries}   textures: ${info.memory.textures}`);
+        log.push(`shader programs: ${info.programs ? info.programs.length : 'n/a'}`);
+        info.autoReset = true;
+        document.title = 'PERF_OK';
+      } catch (err) {
+        log.push('THREW: ' + (err && err.stack ? err.stack : String(err)));
+        document.title = 'PERF_FAIL';
+      }
+      document.getElementById('out').textContent = log.join('\n');
+    </script>
+  </body>
+</html>

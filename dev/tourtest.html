@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+  <head><meta charset="utf-8" /><title>PENDING</title></head>
+  <body>
+    <pre id="out"></pre>
+    <script type="module">
+      // Drives the guided tour through its whole sequence in fake time and
+      // records every stop, so we know it visits all 10 bodies in order,
+      // finishes cleanly, and can be interrupted mid-flight.
+      import { SolarSystem } from '/src/SolarSystem.ts';
+      import { Tour } from '/src/ui/Tour.ts';
+
+      const log = [];
+      try {
+        const system = new SolarSystem();
+
+        const visited = [];
+        const captions = [];
+        let finished = 0;
+
+        const tour = new Tour(
+          system.bodies,
+          (body) => visited.push(body.name),
+          (text) => captions.push(text),
+          () => finished++,
+        );
+
+        tour.start();
+        // Step well past the total run time (10 stops x ~8s) to confirm it
+        // terminates rather than looping or running off the end of STOPS.
+        for (let i = 0; i < 60 * 120; i++) tour.update(1 / 60);
+
+        log.push(`stops visited: ${visited.length}`);
+        log.push(`order: ${visited.join(' → ')}`);
+        log.push(`captions emitted: ${captions.length} (all non-empty: ${captions.every((c) => c && c.length > 4)})`);
+        log.push(`onFinish fired: ${finished} time(s), isActive now: ${tour.isActive}`);
+
+        // Interrupt test: start again, stop partway, confirm it goes quiet.
+        const before = visited.length;
+        tour.start();
+        for (let i = 0; i < 60 * 3; i++) tour.update(1 / 60);
+        tour.stop();
+        const atStop = visited.length;
+        for (let i = 0; i < 60 * 30; i++) tour.update(1 / 60);
+        log.push(`after interrupt: advanced ${visited.length - atStop} more stops (want 0), isActive=${tour.isActive}`);
+        log.push(`restart worked: ${atStop > before}`);
+
+        document.title = 'TOUR_OK';
+      } catch (err) {
+        log.push('THREW: ' + (err && err.stack ? err.stack : String(err)));
+        document.title = 'TOUR_FAIL';
+      }
+      document.getElementById('out').textContent = log.join('\n');
+    </script>
+  </body>
+</html>

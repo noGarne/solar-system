@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+  <head><meta charset="utf-8" /><title>PENDING</title></head>
+  <body>
+    <pre id="out"></pre>
+    <script type="module">
+      // Headless check of the camera rig's focus + follow behaviour:
+      //  1. focus a body, step the tween to completion, confirm the camera
+      //     ends up framing it at the expected distance;
+      //  2. keep stepping with time running and confirm the controls target
+      //     tracks the body as it moves along its orbit (follow mode);
+      //  3. release and confirm the camera returns toward the system view.
+      import * as THREE from 'three';
+      import { SolarSystem } from '/src/SolarSystem.ts';
+      import { CameraRig } from '/src/core/CameraRig.ts';
+      import { TimeClock } from '/src/core/TimeClock.ts';
+
+      const log = [];
+      const say = (s) => log.push(s);
+
+      try {
+        const host = document.createElement('div');
+        document.body.appendChild(host);
+
+        const system = new SolarSystem();
+        const rig = new CameraRig();
+        rig.attach(document.createElement('canvas'));
+        const clock = new TimeClock();
+        clock.speedIndex = 3; // 60 days/sec — moves visibly during the test
+
+        const step = (n, dt = 1 / 60) => {
+          for (let i = 0; i < n; i++) {
+            clock.advance(dt);
+            system.update(clock.days, dt);
+            rig.update(dt);
+          }
+        };
+
+        // Settle the scene.
+        step(10);
+
+        const jupiter = system.bodies.find((b) => b.name === 'Jupiter');
+        const jPos = new THREE.Vector3();
+
+        // --- 1. focus -----------------------------------------------------
+        rig.focus(jupiter);
+        step(100); // 1.67s > 1.4s tween
+        jupiter.mesh.getWorldPosition(jPos);
+        const camDist = rig.camera.position.distanceTo(jPos);
+        const targetErr = rig.controls.target.distanceTo(jPos);
+        say(`after focus: camDist=${camDist.toFixed(2)} (radius 7.6, want ~32)`);
+        say(`             targetErr=${targetErr.toFixed(3)} (want ~0)`);
+        say(`             focused=${rig.focused ? rig.focused.name : 'null'}`);
+
+        // --- 2. follow ----------------------------------------------------
+        const before = jPos.clone();
+        step(180); // 3s of simulated motion at 60 days/sec = 180 days
+        jupiter.mesh.getWorldPosition(jPos);
+        const moved = jPos.distanceTo(before);
+        const followErr = rig.controls.target.distanceTo(jPos);
+        const distAfter = rig.camera.position.distanceTo(jPos);
+        say(`after 180 sim-days: bodyMoved=${moved.toFixed(2)}`);
+        say(`             followErr=${followErr.toFixed(3)} (want ~0)`);
+        say(`             camDist=${distAfter.toFixed(2)} (want ~unchanged)`);
+
+        // --- 3. release ---------------------------------------------------
+        rig.release();
+        step(100);
+        say(`after release: focused=${rig.focused ? rig.focused.name : 'null'}`);
+        say(`             targetDistFromSun=${rig.controls.target.length().toFixed(2)} (want ~0)`);
+
+        document.title = 'RIG_OK';
+      } catch (err) {
+        say('THREW: ' + (err && err.stack ? err.stack : String(err)));
+        document.title = 'RIG_FAIL';
+      }
+      document.getElementById('out').textContent = log.join('\n');
+    </script>
+  </body>
+</html>

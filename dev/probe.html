@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+  <head><meta charset="utf-8" /><title>PENDING</title></head>
+  <body style="margin:0;background:#000">
+    <div id="app"></div>
+    <pre id="out" style="display:none"></pre>
+    <script type="module">
+      // Diagnostic probe: builds the real SolarSystem, renders one frame at a
+      // chosen simulated date and camera pose, then re-encodes the framebuffer
+      // through a 2D canvas so the image survives headless capture (the
+      // headless compositor does not reliably screenshot WebGL canvases).
+      //
+      // Query params: ?days=<simDays>&cam=<x,y,z>&look=<x,y,z>&w=&h=
+      import * as THREE from 'three';
+      import { Renderer } from '/src/core/Renderer.ts';
+      import { SolarSystem } from '/src/SolarSystem.ts';
+
+      const q = new URLSearchParams(location.search);
+      const num = (k, d) => (q.has(k) ? parseFloat(q.get(k)) : d);
+      const vec = (k, d) =>
+        q.has(k) ? q.get(k).split(',').map(Number) : d;
+
+      try {
+        const W = num('w', 960);
+        const H = num('h', 600);
+        const days = num('days', 0);
+        const cam = vec('cam', [0, 260, 620]);
+        const look = vec('look', [0, 0, 0]);
+
+        const container = document.getElementById('app');
+        const system = new SolarSystem();
+        const camera = new THREE.PerspectiveCamera(60, W / H, 0.1, 40000);
+        camera.position.set(cam[0], cam[1], cam[2]);
+        camera.lookAt(look[0], look[1], look[2]);
+
+        const renderer = new Renderer(system.scene, camera, container);
+        renderer.webgl.setPixelRatio(1);
+        renderer.webgl.setSize(W, H);
+
+        // Warm up a few frames so shader time-based effects and the belt settle.
+        for (let i = 0; i < 3; i++) system.update(days, 0.016);
+        renderer.render();
+
+        const gl = renderer.webgl.getContext();
+        const w = gl.drawingBufferWidth;
+        const h = gl.drawingBufferHeight;
+        const px = new Uint8Array(w * h * 4);
+        gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+
+        const c2 = document.createElement('canvas');
+        c2.width = w;
+        c2.height = h;
+        const ctx = c2.getContext('2d');
+        const img = ctx.createImageData(w, h);
+        for (let y = 0; y < h; y++) {
+          const src = (h - 1 - y) * w * 4;
+          img.data.set(px.subarray(src, src + w * 4), y * w * 4);
+        }
+        ctx.putImageData(img, 0, 0);
+        document.getElementById('out').textContent = c2.toDataURL('image/png');
+
+        let nonBlack = 0;
+        for (let i = 0; i < px.length; i += 4) {
+          if (px[i] + px[i + 1] + px[i + 2] > 12) nonBlack++;
+        }
+        document.title = `ENCODED:${w}x${h}|nonBlack=${nonBlack}`;
+      } catch (err) {
+        document.title = 'THREW:' + (err && err.message ? err.message : String(err));
+        console.error(err);
+      }
+    </script>
+  </body>
+</html>

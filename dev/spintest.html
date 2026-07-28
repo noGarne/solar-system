@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+  <head><meta charset="utf-8" /><title>PENDING</title></head>
+  <body>
+    <pre id="out"></pre>
+    <script type="module">
+      // Verifies the spin rate limiter:
+      //  - at the default speed, spin is still physically exact (uncapped)
+      //  - at high time-warp, per-frame rotation stays under the Nyquist limit
+      //  - retrograde planets (Venus, Uranus) still spin backwards
+      import { SolarSystem } from '/src/SolarSystem.ts';
+      import { TimeClock } from '/src/core/TimeClock.ts';
+      import { PLANETS } from '/src/ui/bodyData.ts';
+
+      const log = [];
+      try {
+        const system = new SolarSystem();
+        const clock = new TimeClock();
+        log.push(`default speed step: ${clock.speedIndex} → ${clock.speedLabel}`);
+        log.push('');
+
+        const get = (n) => system.bodies.find((b) => b.name === n);
+        const DT = 1 / 60;
+
+        const measure = (speedIdx, names) => {
+          clock.speedIndex = speedIdx;
+          // Settle a few frames, then measure per-frame delta.
+          for (let i = 0; i < 5; i++) {
+            clock.advance(DT);
+            system.update(clock.days, DT);
+          }
+          const out = {};
+          for (const n of names) {
+            const before = get(n).surface.rotation.y;
+            clock.advance(DT);
+            system.update(clock.days, DT);
+            out[n] = (get(n).surface.rotation.y - before) * (180 / Math.PI);
+          }
+          return out;
+        };
+
+        const names = ['Earth', 'Jupiter', 'Saturn', 'Venus', 'Uranus'];
+
+        for (const idx of [1, 2, 3, 4, 5]) {
+          clock.speedIndex = idx;
+          const label = clock.speedLabel;
+          const d = measure(idx, names);
+          const worst = Math.max(...Object.values(d).map(Math.abs));
+          log.push(
+            `${label.padEnd(10)} worst |Δ|/frame = ${worst.toFixed(1).padStart(6)}°  ` +
+              (worst < 180 ? 'OK' : '*** ALIASES ***'),
+          );
+          log.push(
+            '           ' +
+              names.map((n) => `${n}:${d[n].toFixed(1)}°`).join('  '),
+          );
+        }
+
+        log.push('');
+        // Physical exactness at 1 day/sec: Earth should complete 1 rotation
+        // per 23.934 h of simulated time, i.e. 1.0027 turns per simulated day.
+        const clock2 = new TimeClock();
+        clock2.speedIndex = 1; // 1 day/sec
+        const sys2 = new SolarSystem();
+        const earth = sys2.bodies.find((b) => b.name === 'Earth');
+        for (let i = 0; i < 5; i++) { clock2.advance(DT); sys2.update(clock2.days, DT); }
+        const a0 = earth.surface.rotation.y;
+        const d0 = clock2.days;
+        for (let i = 0; i < 600; i++) { clock2.advance(DT); sys2.update(clock2.days, DT); }
+        const turns = (earth.surface.rotation.y - a0) / (Math.PI * 2);
+        const simDays = clock2.days - d0;
+        const expected = simDays * (24 / 23.934);
+        log.push(`1 天/秒 exactness: Earth turned ${turns.toFixed(4)} rotations`);
+        log.push(`                   over ${simDays.toFixed(3)} sim-days, expected ${expected.toFixed(4)}`);
+        log.push(`                   error ${(Math.abs(turns - expected) / expected * 100).toFixed(4)}%  (want ~0 = uncapped)`);
+
+        log.push('');
+        const venus = PLANETS.find((p) => p.id === 'venus');
+        log.push(`retrograde preserved: Venus rotationHours=${venus.rotationHours} (negative = retrograde)`);
+
+        document.title = 'SPIN_OK';
+      } catch (err) {
+        log.push('THREW: ' + (err && err.stack ? err.stack : String(err)));
+        document.title = 'SPIN_FAIL';
+      }
+      document.getElementById('out').textContent = log.join('\n');
+    </script>
+  </body>
+</html>
