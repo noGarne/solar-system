@@ -1,4 +1,4 @@
-# 太阳系 · Solar System
+<img width="3360" height="1736" alt="676640ea4584edf6eb0522ac694da87e" src="https://github.com/user-attachments/assets/0eca9589-c38c-420b-a833-e58253c4d9ca" /># 太阳系 · Solar System
 
 一个可交互的太阳系可视化:拖拽旋转、滚轮缩放、点击天体飞抵并跟随。
 用 **Three.js + TypeScript**(vanilla,不用 R3F)从零手写,作为 Three.js 能力展示作品。
@@ -89,3 +89,14 @@ pnpm preview    # 本地预览生产构建
 ## 数据来源
 
 轨道六根数与物理参数取自 NASA JPL / NASA Planetary Fact Sheet(J2000 历元)。
+
+## 页面
+
+<img width="3358" height="1750" alt="c744add439f1088115a66a90a5eecf80" src="https://github.com/user-attachments/assets/23483102-c1df-4db8-bc29-1cd63a41805a" />
+<img width="3358" height="1758" alt="b6f94dc125f17838323037f8e33a65d9" src="https://github.com/user-attachments/assets/539930c5-49a9-4a56-8eee-6bb7c8f28186" />
+<img width="3360" height="1736" alt="676640ea4584edf6eb0522ac694da87e" src="https://github.com/user-attachments/assets/e65391d7-f041-481b-9b4c-be2bd150ea24" />
+
+
+
+
+
